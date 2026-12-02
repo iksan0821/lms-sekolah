@@ -20,6 +20,9 @@ const BADGE = {
   siswa: "bg-slate-100 text-slate-600",
 };
 
+// Role yang tidak memakai NIP maupun NIS.
+const TANPA_NIP_NIS = ["admin", "super_admin"];
+
 const emptyForm = {
   id: null,
   nama: "",
@@ -101,12 +104,18 @@ export default function UsersClient({ currentUserId, currentUserRole }) {
     setSaving(true);
     setMsg(null);
     const isEdit = !!form.id;
+    // NIS hanya untuk siswa, NIP hanya untuk guru/staf. Admin & super admin tidak memakai keduanya.
+    const payload = {
+      ...form,
+      nip: TANPA_NIP_NIS.includes(form.role) || form.role === "siswa" ? "" : form.nip,
+      nis: TANPA_NIP_NIS.includes(form.role) || form.role !== "siswa" ? "" : form.nis,
+    };
     const res = await fetch(
       isEdit ? `/api/admin/users/${form.id}` : "/api/admin/users",
       {
         method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       }
     );
     const data = await res.json();
@@ -218,6 +227,15 @@ export default function UsersClient({ currentUserId, currentUserRole }) {
                       >
                         {u.role_nama}
                       </span>
+                      <p className="mt-1 text-xs text-slate-400">
+                        {u.role === "siswa"
+                          ? `NIS: ${u.nis || "-"}`
+                          : TANPA_NIP_NIS.includes(u.role)
+                            ? ""
+                            : u.nip
+                              ? `NIP: ${u.nip}`
+                              : "-"}
+                      </p>
                     </td>
                     <td className="px-4 py-3 text-slate-600">
                       {u.no_telepon || "-"}
@@ -339,20 +357,23 @@ export default function UsersClient({ currentUserId, currentUserRole }) {
                   <option value="P">Perempuan</option>
                 </select>
               </Field>
-              <Field label="NIP (guru/staf)">
-                <input
-                  value={form.nip}
-                  onChange={(e) => setForm({ ...form, nip: e.target.value })}
-                  className="input"
-                />
-              </Field>
-              <Field label="NIS (siswa)">
-                <input
-                  value={form.nis}
-                  onChange={(e) => setForm({ ...form, nis: e.target.value })}
-                  className="input"
-                />
-              </Field>
+              {form.role === "siswa" ? (
+                <Field label="NIS (siswa)">
+                  <input
+                    value={form.nis}
+                    onChange={(e) => setForm({ ...form, nis: e.target.value })}
+                    className="input"
+                  />
+                </Field>
+              ) : TANPA_NIP_NIS.includes(form.role) ? null : (
+                <Field label="NIP (guru/staf)">
+                  <input
+                    value={form.nip}
+                    onChange={(e) => setForm({ ...form, nip: e.target.value })}
+                    className="input"
+                  />
+                </Field>
+              )}
               <Field label="No. Telepon">
                 <input
                   value={form.no_telepon}

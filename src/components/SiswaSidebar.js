@@ -60,7 +60,7 @@ export default function SiswaSidebar({ user }) {
     <>
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/80 px-4 py-3 backdrop-blur lg:hidden">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-xs font-bold text-white">LMS</div>
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand p-1"><img src="/img/logo.png" alt="Logo" className="h-full w-full object-contain" /></div>
           <span className="text-sm font-semibold text-slate-800">{t("panel siswa")}</span>
         </div>
         <button onClick={() => setOpen((v) => !v)} className="rounded-lg border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50">{open ? t("tutup") : t("menu")}</button>
@@ -68,7 +68,7 @@ export default function SiswaSidebar({ user }) {
 
       <aside className={"sidebar-gradient fixed inset-y-0 left-0 z-40 flex w-64 flex-col text-white shadow-2xl transition-transform lg:static lg:translate-x-0 " + (open ? "translate-x-0" : "-translate-x-full")}>
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400 text-sm font-bold text-slate-900">LMS</div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand p-1.5"><img src="/img/logo.png" alt="Logo" className="h-full w-full object-contain" /></div>
           <div>
             <p className="text-sm font-bold text-white">SMK Citra Negara</p>
             <p className="text-xs text-white/70">{t("panel siswa")}</p>

@@ -103,8 +103,8 @@ export default async function Home() {
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-3">
-            <div className="brand-gradient flex h-11 w-11 items-center justify-center rounded-xl text-sm font-bold text-white">
-              SCN
+            <div className="brand-gradient flex h-11 w-11 items-center justify-center rounded-xl p-2">
+              <img src="/img/logo.png" alt="Logo SMK Citra Negara" className="h-full w-full object-contain" />
             </div>
             <div>
               <p className="text-base font-bold text-slate-900">

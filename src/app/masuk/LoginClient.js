@@ -43,9 +43,8 @@ export default function LoginClient() {
   }, []);
 
   const isSiswa = role === "siswa" || mode === "daftar";
-  // Pilihan tingkat kelas 1-10 (untuk mode daftar); mode login pakai opsi dari DB.
-  const tingkatAngka = Array.from({ length: 10 }, (_, i) => String(i + 1));
-  const tingkatOpsi = mode === "daftar" ? tingkatAngka : opsi.tingkat.length ? opsi.tingkat : ["10", "11", "12"];
+  // Pilihan tingkat kelas 10-12 (SMK), baik mode daftar maupun login.
+  const tingkatOpsi = opsi.tingkat.length ? opsi.tingkat : ["10", "11", "12"];
   // Kelas spesifik (mis. "12 PPLG 2") tersedia hanya saat mode daftar.
   const kelasOpsi = (opsi.kelas || []).filter(
     (k) =>
@@ -149,8 +148,8 @@ export default function LoginClient() {
   return (
     <div className="w-full max-w-md rounded-3xl border border-white/20 bg-white/10 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
       <div className="mb-8 text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl brand-gradient text-xl font-bold text-white shadow-lg shadow-black/30">
-          SCN
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl brand-gradient p-3 shadow-lg shadow-black/30">
+          <img src="/img/logo.png" alt="Logo SMK Citra Negara" className="h-full w-full object-contain" />
         </div>
         <h1 className="text-2xl font-bold text-white">SMK Citra Negara</h1>
         <p className="mt-1 text-sm text-brand-100/80">

@@ -192,8 +192,8 @@ export default function AdminSidebar({ user }) {
       {/* Topbar mobile */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/80 px-4 py-3 backdrop-blur lg:hidden">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg brand-gradient text-xs font-bold text-white">
-            LMS
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg brand-gradient p-1">
+            <img src="/img/logo.png" alt="Logo" className="h-full w-full object-contain" />
           </div>
           <span className="text-sm font-semibold text-slate-800">
             {t("panel administrator")}
@@ -214,8 +214,8 @@ export default function AdminSidebar({ user }) {
         }`}
       >
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400 text-sm font-bold text-slate-900">
-            LMS
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand p-1.5">
+            <img src="/img/logo.png" alt="Logo" className="h-full w-full object-contain" />
           </div>
           <div>
             <p className="text-sm font-bold text-white">SMK Citra Negara</p>
