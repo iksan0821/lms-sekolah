@@ -3,7 +3,7 @@ import { verifySession, COOKIE_NAME, ROLE_HOME, isAdminRole } from "@/lib/auth";
 
 const PROTECTED_PREFIX = ["/admin", "/kepsek", "/kurikulum", "/guru", "/siswa"];
 
-export async function middleware(request) {
+export async function proxy(request) {
   const { pathname } = request.nextUrl;
   const needsAuth = PROTECTED_PREFIX.some((p) => pathname.startsWith(p));
   if (!needsAuth) return NextResponse.next();
