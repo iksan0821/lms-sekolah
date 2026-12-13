@@ -1,9 +1,10 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "lms-sekolah-dev-secret"
-);
+const jwtSecret = process.env.JWT_SECRET
+  || (process.env.NODE_ENV === "production" ? "" : "lms-sekolah-dev-secret");
+if (!jwtSecret) throw new Error("JWT_SECRET is required in production.");
+const JWT_SECRET = new TextEncoder().encode(jwtSecret);
 
 export const COOKIE_NAME = "lms_token";
 
