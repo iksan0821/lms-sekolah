@@ -16,7 +16,7 @@ export async function PUT(request, { params }) {
   try {
     const { id } = await params;
     const body = await request.json();
-    const { kode, nama, deskripsi } = body;
+    const { kode, nama, deskripsi, guru_id } = body;
 
     if (!kode || !nama) {
       return NextResponse.json(
@@ -34,6 +34,11 @@ export async function PUT(request, { params }) {
       "UPDATE mata_pelajaran SET kode=?, nama=?, deskripsi=? WHERE id=?",
       [kode, nama, deskripsi || null, id]
     );
+    // Sinkronkan guru pengampu: hapus penugasan lama, simpan yang baru bila dipilih.
+    await query("DELETE FROM guru_mapel WHERE mapel_id = ?", [id]);
+    if (guru_id) {
+      await query("INSERT INTO guru_mapel (guru_id, mapel_id) VALUES (?, ?)", [guru_id, id]);
+    }
     return NextResponse.json({ success: true, message: "Mata pelajaran berhasil diperbarui." });
   } catch (err) {
     console.error("Update mapel error:", err);

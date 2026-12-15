@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Field, ModalShell, Notice, PageHeader, RowActions } from "@/components/crud-ui";
+import { Field, ModalShell, Notice, PageHeader, RowActions, inputStyle } from "@/components/crud-ui";
 
 const emptyForm = { id: null, kode: "", nama: "" };
 

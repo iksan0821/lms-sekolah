@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { Field, ModalShell, Notice, PageHeader, RowActions, inputStyle } from "@/components/crud-ui";
 
-const emptyForm = { id: null, kode: "", nama: "", deskripsi: "" };
+const emptyForm = { id: null, kode: "", nama: "", deskripsi: "", guru_id: "" };
 
 export default function MapelClient() {
   const [rows, setRows] = useState([]);
+  const [opsi, setOpsi] = useState({ guru: [] });
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -18,6 +19,7 @@ export default function MapelClient() {
     const res = await fetch("/api/admin/mapel");
     const data = await res.json();
     setRows(data.data || []);
+    setOpsi(data.opsi || { guru: [] });
     setLoading(false);
   }
 
@@ -32,7 +34,7 @@ export default function MapelClient() {
   }
 
   function openEdit(r) {
-    setForm({ id: r.id, kode: r.kode, nama: r.nama, deskripsi: r.deskripsi || "" });
+    setForm({ id: r.id, kode: r.kode, nama: r.nama, deskripsi: r.deskripsi || "", guru_id: r.guru_id ? String(r.guru_id) : "" });
     setNotice(null);
     setShowModal(true);
   }
@@ -88,15 +90,16 @@ export default function MapelClient() {
               <tr>
                 <th className="px-4 py-3">Kode</th>
                 <th className="px-4 py-3">Nama Mapel</th>
+                <th className="px-4 py-3">Guru Pengampu</th>
                 <th className="px-4 py-3">Deskripsi</th>
                 <th className="px-4 py-3 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
-                <tr><td colSpan={4} className="px-4 py-10 text-center text-slate-400">Memuat data...</td></tr>
+                <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-400">Memuat data...</td></tr>
               ) : rows.length === 0 ? (
-                <tr><td colSpan={4} className="px-4 py-10 text-center text-slate-400">Belum ada data.</td></tr>
+                <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-400">Belum ada data.</td></tr>
               ) : rows.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50/60">
                   <td className="px-4 py-3">
@@ -105,6 +108,7 @@ export default function MapelClient() {
                     </span>
                   </td>
                   <td className="px-4 py-3 font-medium text-slate-800">{r.nama}</td>
+                  <td className="px-4 py-3 text-slate-600">{r.guru || "-"}</td>
                   <td className="px-4 py-3 text-slate-600">{r.deskripsi || "-"}</td>
                   <td className="px-4 py-3">
                     <RowActions onEdit={() => openEdit(r)} onDelete={() => remove(r)} />
@@ -129,6 +133,14 @@ export default function MapelClient() {
               </Field>
               <Field label="Deskripsi">
                 <textarea rows={3} style={{ ...inputStyle, resize: "vertical" }} value={form.deskripsi} onChange={(e) => setForm({ ...form, deskripsi: e.target.value })} />
+              </Field>
+              <Field label="Guru Pengampu">
+                <select style={inputStyle} value={form.guru_id} onChange={(e) => setForm({ ...form, guru_id: e.target.value })}>
+                  <option value="">-- Pilih Guru --</option>
+                  {opsi.guru.map((g) => (
+                    <option key={g.id} value={g.id}>{g.nama}</option>
+                  ))}
+                </select>
               </Field>
             </div>
             <div className="mt-6 flex justify-end gap-2">

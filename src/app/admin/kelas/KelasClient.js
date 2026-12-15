@@ -53,6 +53,14 @@ export default function KelasClient() {
     setShowModal(true);
   }
 
+  // Nama kelas otomatis dari tingkat + jurusan (tanpa input manual) — dihitung saat render.
+  const angka = { 10: "X", 11: "XI", 12: "XII" }[String(form.tingkat)] || form.tingkat;
+  const jurTerpilih = opsi.jurusan.find((j) => String(j.id) === String(form.jurusan_id));
+  const namaOtomatis = form.tingkat
+    ? jurTerpilih ? `${angka} ${jurTerpilih.kode || jurTerpilih.nama}` : angka
+    : "-";
+  const namaPreview = form.id ? form.nama : namaOtomatis;
+
   async function save(e) {
     e.preventDefault();
     setSaving(true);
@@ -60,7 +68,7 @@ export default function KelasClient() {
     const res = await fetch(isEdit ? `/api/admin/kelas/${form.id}` : "/api/admin/kelas", {
       method: isEdit ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify({ ...form, nama: "" }),
     });
     const data = await res.json();
     setSaving(false);
@@ -137,8 +145,8 @@ export default function KelasClient() {
           <form onSubmit={save}>
             <Notice msg={notice} />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Nama Kelas" required>
-                <input required style={inputStyle} placeholder="cth: X PPLG" value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} />
+              <Field label="Nama Kelas (otomatis)" >
+                <input style={{ ...inputStyle, backgroundColor: "#f8fafc" }} value={namaPreview} readOnly disabled />
               </Field>
               <Field label="Tingkat" required>
                 <select style={inputStyle} value={form.tingkat} onChange={(e) => setForm({ ...form, tingkat: e.target.value })}>
