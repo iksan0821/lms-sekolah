@@ -11,30 +11,78 @@ const ROLES = {
   siswa: "Siswa",
 };
 
+const NIP_ROLES = new Set(["kepsek", "kurikulum", "guru"]);
+
+const ID_LABELS = {
+  admin: "Username",
+  kepsek: "NIP",
+  kurikulum: "NIP",
+  guru: "NIP",
+  siswa: "NIS",
+};
+
+async function findUserByLogin(rolePilih, loginId) {
+  const baseSelect = `
+    SELECT u.id, u.nama, u.username, u.email, u.password, u.status,
+           u.foto, r.slug AS role, r.nama AS role_nama
+    FROM users u
+    JOIN roles r ON r.id = u.role_id`;
+
+  if (rolePilih === "admin") {
+    return query(`${baseSelect} WHERE u.username = ? LIMIT 1`, [loginId]);
+  }
+  if (NIP_ROLES.has(rolePilih)) {
+    return query(
+      `${baseSelect} WHERE u.nip = ? ORDER BY (r.slug = ?) DESC LIMIT 1`,
+      [loginId, rolePilih]
+    );
+  }
+  if (rolePilih === "siswa") {
+    return query(
+      `${baseSelect}
+       LEFT JOIN siswa s ON s.user_id = u.id
+       WHERE u.nis = ? OR s.nis = ?
+       ORDER BY (r.slug = 'siswa') DESC
+       LIMIT 1`,
+      [loginId, loginId]
+    );
+  }
+  return query(
+    `${baseSelect}
+     LEFT JOIN siswa s ON s.user_id = u.id
+     WHERE u.username = ? OR u.nip = ? OR u.nis = ? OR s.nis = ?
+     LIMIT 1`,
+    [loginId, loginId, loginId, loginId]
+  );
+}
+
 export async function POST(request) {
   try {
-    const { username, password, tingkat, jurusan_id, role: rolePilih } = await request.json();
+    const body = await request.json();
+    const { password, tingkat, jurusan_id, role: rolePilih } = body;
+    const loginId = String(body.identifier ?? body.username ?? "").trim();
 
-    if (!username || !password) {
+    if (rolePilih && !ROLES[rolePilih]) {
       return NextResponse.json(
-        { success: false, message: "Username dan password wajib diisi." },
+        { success: false, message: "Role login tidak valid." },
         { status: 400 }
       );
     }
 
-    const rows = await query(
-      `SELECT u.id, u.nama, u.username, u.email, u.password, u.status,
-              u.foto, r.slug AS role, r.nama AS role_nama
-       FROM users u
-       JOIN roles r ON r.id = u.role_id
-       WHERE u.username = ? OR u.email = ?
-       LIMIT 1`,
-      [username, username]
-    );
+    const idLabel = ID_LABELS[rolePilih] || "Username";
+
+    if (!loginId || !password) {
+      return NextResponse.json(
+        { success: false, message: `${idLabel} dan password wajib diisi.` },
+        { status: 400 }
+      );
+    }
+
+    const rows = await findUserByLogin(rolePilih, loginId);
 
     if (rows.length === 0) {
       return NextResponse.json(
-        { success: false, message: "Username atau password salah." },
+        { success: false, message: `${idLabel} atau password salah.` },
         { status: 401 }
       );
     }
@@ -64,8 +112,8 @@ export async function POST(request) {
     const valid = await bcrypt.compare(password, user.password);
     if (!valid) {
       return NextResponse.json(
-        { success: false, message: "Username atau password salah." },
- { status: 401 }
+        { success: false, message: `${idLabel} atau password salah.` },
+        { status: 401 }
       );
     }
 

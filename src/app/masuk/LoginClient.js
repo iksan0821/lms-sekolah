@@ -11,9 +11,17 @@ const ROLE_TABS = [
   { value: "siswa", label: "Siswa", deskripsi: "Akses materi, kerjakan tugas, ujian, dan lihat nilai." },
 ];
 
+const LOGIN_FIELD = {
+  admin: { label: "Username", placeholder: "Masukkan username", autoComplete: "username" },
+  kepsek: { label: "NIP", placeholder: "Masukkan NIP", autoComplete: "off" },
+  kurikulum: { label: "NIP", placeholder: "Masukkan NIP", autoComplete: "off" },
+  guru: { label: "NIP", placeholder: "Masukkan NIP", autoComplete: "off" },
+  siswa: { label: "NIS", placeholder: "Masukkan NIS", autoComplete: "off" },
+};
+
 export default function LoginClient() {
   const router = useRouter();
-  const [username, setUsername] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -21,18 +29,7 @@ export default function LoginClient() {
   const [role, setRole] = useState("admin");
   const [tingkat, setTingkat] = useState("");
   const [jurusanId, setJurusanId] = useState("");
-  const [opsi, setOpsi] = useState({ jurusan: [], tingkat: [], kelas: [] });
-  const [mode, setMode] = useState("masuk"); // "masuk" | "daftar"
-  const [kelasDipilih, setKelasDipilih] = useState("");
-  const [program, setProgram] = useState(""); // "Reguler" | "Plus"
-  const [daftar, setDaftar] = useState({
-    nama: "",
-    username: "",
-    email: "",
-    password: "",
-    konfirmasi: "",
-    jenis_kelamin: "",
-  });
+  const [opsi, setOpsi] = useState({ jurusan: [], tingkat: [] });
 
   // Muat opsi kelas (tingkat) & jurusan untuk form login siswa.
   useEffect(() => {
@@ -42,16 +39,10 @@ export default function LoginClient() {
       .catch(() => {});
   }, []);
 
-  const isSiswa = role === "siswa" || mode === "daftar";
-  // Pilihan tingkat kelas 10-12 (SMK), baik mode daftar maupun login.
+  const isSiswa = role === "siswa";
+  const field = LOGIN_FIELD[role] || LOGIN_FIELD.admin;
+  // Pilihan tingkat kelas 10-12 (SMK).
   const tingkatOpsi = opsi.tingkat.length ? opsi.tingkat : ["10", "11", "12"];
-  // Kelas spesifik (mis. "12 PPLG 2") tersedia hanya saat mode daftar.
-  const kelasOpsi = (opsi.kelas || []).filter(
-    (k) =>
-      (!tingkat || String(k.tingkat) === String(tingkat)) &&
-      (!jurusanId || String(k.jurusan_id) === String(jurusanId)) &&
-      (!program || k.nama.toLowerCase().includes(program.toLowerCase()))
-  );
   // Fallback bila endpoint opsi belum/tidak memuat data, agar jurusan tetap bisa dipilih.
   const jurusanOpsi = opsi.jurusan.length
     ? opsi.jurusan
@@ -77,7 +68,8 @@ export default function LoginClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          username,
+          identifier,
+          username: identifier,
           password,
           role,
           ...(isSiswa ? { tingkat, jurusan_id: jurusanId } : {}),
@@ -90,54 +82,6 @@ export default function LoginClient() {
         return;
       }
       router.push(data.redirect || "/");
-      router.refresh();
-    } catch {
-      setError("Tidak dapat terhubung ke server.");
-      setLoading(false);
-    }
-  }
-
-  async function handleDaftar(e) {
-    e.preventDefault();
-    setError("");
-    const { nama, username, password, konfirmasi } = daftar;
-    if (!nama || !username || !password) {
-      setError("Nama, username, dan password wajib diisi.");
-      return;
-    }
-    if (password.length < 6) {
-      setError("Password minimal 6 karakter.");
-      return;
-    }
-    if (password !== konfirmasi) {
-      setError("Konfirmasi password tidak sama.");
-      return;
-    }
-    if (!tingkat || !jurusanId || !kelasDipilih || !program) {
-      setError("Tingkat, jurusan, program, dan kelas wajib dipilih.");
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth/daftar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nama,
-          username,
-          email: daftar.email,
-          password,
-          kelas_id: kelasDipilih,
-          jenis_kelamin: daftar.jenis_kelamin || null,
-        }),
-      });
-      const data = await res.json();
-      if (!data.success) {
-        setError(data.message || "Pendaftaran gagal.");
-        setLoading(false);
-        return;
-      }
-      router.push(data.redirect || "/siswa");
       router.refresh();
     } catch {
       setError("Tidak dapat terhubung ke server.");
@@ -158,7 +102,7 @@ export default function LoginClient() {
       </div>
 
       <form
-        onSubmit={mode === "daftar" ? handleDaftar : handleSubmit}
+        onSubmit={handleSubmit}
         className="rounded-2xl bg-white p-6 shadow-xl"
       >
         {error && (
@@ -168,7 +112,7 @@ export default function LoginClient() {
         )}
 
         {/* Tab pilih peran login. Siswa punya tambahan field kelas & jurusan. */}
-        <div className={`mb-2 ${mode === "daftar" ? "hidden" : ""}`}>
+        <div className="mb-4">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
             Masuk Sebagai
           </p>
@@ -198,151 +142,61 @@ export default function LoginClient() {
           <p className="mt-2 text-xs text-slate-400">{ROLE_TABS.find((t) => t.value === role)?.deskripsi}</p>
         </div>
 
-        {mode === "daftar" ? (
-          <>
-            <div className="mb-4">
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                Nama Lengkap *
-              </label>
-              <input
-                type="text"
-                value={daftar.nama}
-                onChange={(e) => setDaftar({ ...daftar, nama: e.target.value })}
-                placeholder="Masukkan nama lengkap"
-                required
-                className="w-full rounded-lg border-slate-300 px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-              />
-            </div>
-            <div className="mb-4">
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                Username *
-              </label>
-              <input
-                type="text"
-                value={daftar.username}
-                onChange={(e) => setDaftar({ ...daftar, username: e.target.value })}
-                placeholder="Pilih username"
-                required
-                className="w-full rounded-lg border-slate-300 px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-              />
-            </div>
-            <div className="mb-4">
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                Email (opsional)
-              </label>
-              <input
-                type="email"
-                value={daftar.email}
-                onChange={(e) => setDaftar({ ...daftar, email: e.target.value })}
-                placeholder="email@contoh.com"
-                className="w-full rounded-lg border-slate-300 px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-              />
-            </div>
-            <div className="mb-4">
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                Jenis Kelamin
-              </label>
-              <select
-                value={daftar.jenis_kelamin}
-                onChange={(e) => setDaftar({ ...daftar, jenis_kelamin: e.target.value })}
-                className="w-full rounded-lg border-slate-300 px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-              >
-                <option value="">-- Pilih (opsional) --</option>
-                <option value="L">Laki-laki</option>
-                <option value="P">Perempuan</option>
-              </select>
-            </div>
-            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                  Password *
-                </label>
-                <input
-                  type="password"
-                  value={daftar.password}
-                  onChange={(e) => setDaftar({ ...daftar, password: e.target.value })}
-                  placeholder="Min. 6 karakter"
-                  required
-                  className="w-full rounded-lg border-slate-300 px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                  Konfirmasi Password *
-                </label>
-                <input
-                  type="password"
-                  value={daftar.konfirmasi}
-                  onChange={(e) => setDaftar({ ...daftar, konfirmasi: e.target.value })}
-                  placeholder="Ulangi password"
-                  required
-                  className="w-full rounded-lg border-slate-300 px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                />
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="mb-4">
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                Username / Email
-              </label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Masukkan username"
-                autoComplete="username"
-                required
-                className="w-full rounded-lg border-slate-300 px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-              />
-            </div>
+        <div className="mb-4">
+          <label className="mb-1.5 block text-sm font-medium text-slate-700">
+            {field.label}
+          </label>
+          <input
+            type="text"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            placeholder={field.placeholder}
+            autoComplete={field.autoComplete}
+            required
+            className="w-full rounded-lg border-slate-300 px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+          />
+        </div>
 
-            <div className="mb-6">
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Masukkan password"
-                  autoComplete="current-password"
-                  required
-                  className="w-full rounded-lg border-slate-300 px-4 py-2.5 pr-12 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 hover:text-brand"
-                >
-                  {showPassword ? "Sembunyi" : "Lihat"}
-                </button>
-              </div>
-            </div>
-          </>
-        )}
+        <div className="mb-6">
+          <label className="mb-1.5 block text-sm font-medium text-slate-700">
+            Password
+          </label>
+          <div className="relative">
+            <input
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Masukkan password"
+              autoComplete="current-password"
+              required
+              className="w-full rounded-lg border-slate-300 px-4 py-2.5 pr-12 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 hover:text-brand"
+            >
+              {showPassword ? "Sembunyi" : "Lihat"}
+            </button>
+          </div>
+        </div>
 
         {isSiswa && (
           <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                {mode === "daftar" ? "Tingkat" : "Kelas (Tingkat)"}
+                Kelas (Tingkat)
               </label>
               <select
                 value={tingkat}
-                onChange={(e) => {
-                  setTingkat(e.target.value);
-                  setKelasDipilih("");
-                }}
+                onChange={(e) => setTingkat(e.target.value)}
                 required
                 className="w-full rounded-lg border-slate-300 px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
               >
                 <option value="">-- Pilih Tingkat --</option>
                 {tingkatOpsi.map((t) => (
                   <option key={t} value={t}>
-                    {mode === "daftar" ? t : `Kelas ${t}`}
+                    Kelas {t}
                   </option>
                 ))}
               </select>
@@ -353,10 +207,7 @@ export default function LoginClient() {
               </label>
               <select
                 value={jurusanId}
-                onChange={(e) => {
-                  setJurusanId(e.target.value);
-                  setKelasDipilih("");
-                }}
+                onChange={(e) => setJurusanId(e.target.value)}
                 required
                 className="w-full rounded-lg border-slate-300 px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
               >
@@ -368,58 +219,6 @@ export default function LoginClient() {
                 ))}
               </select>
             </div>
-            {mode === "daftar" && (
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                  Program
-                </label>
-                <select
-                  value={program}
-                  onChange={(e) => {
-                    setProgram(e.target.value);
-                    setKelasDipilih("");
-                  }}
-                  required
-                  className="w-full rounded-lg border-slate-300 px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                >
-                  <option value="">-- Pilih Program --</option>
-                  <option value="Reguler">Reguler</option>
-                  <option value="Plus">Plus</option>
-                </select>
-              </div>
-            )}
-            {mode === "daftar" && (
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                  Kelas
-                </label>
-                <select
-                  value={kelasDipilih}
-                  onChange={(e) => setKelasDipilih(e.target.value)}
-                  required
-                  className="w-full rounded-lg border-slate-300 px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                >
-                  <option value="">
-                    {tingkat && jurusanId && program
-                      ? "-- Pilih Kelas --"
-                      : "-- Pilih tingkat, jurusan & program dulu --"}
-                  </option>
-                  {kelasOpsi.map((k) => (
-                    <option key={k.id} value={k.id}>
-                      {k.nama}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
-        )}
-
-        {mode === "daftar" && (
-          <div className="mb-3 rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-dark">
-            Pilih tingkat (angka), jurusan, program (Reguler/Plus), lalu kelas —
-            contoh &quot;12 PPLG 2&quot;.
-            Anda akan langsung terdaftar di kelas tersebut.
           </div>
         )}
 
@@ -428,47 +227,9 @@ export default function LoginClient() {
           disabled={loading}
           className="w-full rounded-lg brand-gradient px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand-500/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {loading ? "Memproses..." : mode === "daftar" ? "Daftar" : "Masuk"}
+          {loading ? "Memproses..." : "Masuk"}
         </button>
       </form>
-
-      <div className="mt-6 text-center">
-        {mode === "masuk" ? (
-          <p className="text-sm text-brand-100/80">
-            Belum punya akun siswa?{" "}
-            <button
-              type="button"
-              onClick={() => {
-                setMode("daftar");
-                setRole("siswa");
-                setTingkat("");
-                setJurusanId("");
-                setKelasDipilih("");
-                setProgram("");
-                setError("");
-              }}
-              className="font-semibold text-white underline underline-offset-2 hover:text-brand-100"
-            >
-              Daftar di sini
-            </button>
-          </p>
-        ) : (
-          <p className="text-sm text-brand-100/80">
-            Sudah punya akun?{" "}
-            <button
-              type="button"
-              onClick={() => {
-                setMode("masuk");
-                setKelasDipilih("");
-                setError("");
-              }}
-              className="font-semibold text-white underline underline-offset-2 hover:text-brand-100"
-            >
-              Masuk di sini
-            </button>
-          </p>
-        )}
-      </div>
 
       <p className="mt-6 text-center text-xs text-white/60">
         &copy; {new Date().getFullYear()} SMK Citra Negara - Next.js + MySQL (Laragon)
